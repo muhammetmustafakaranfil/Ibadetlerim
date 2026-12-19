@@ -121,7 +121,7 @@
   };
 
   window.renderZikirlerim = function() {
-    const steps =;
+    const steps = new Array(1, 10, 100, 1000);
     let stepBtns = steps.map(s => `<button class="${zikirStep===s?'btn':'btn-outline'}" onclick="zikirStep=${s};renderBody()">Adım: ${s}</button>`).join('');
     let list = state.zikirler.map(z => `<div class="card">
       <div class="row" style="justify-content:space-between;align-items:flex-start;">
