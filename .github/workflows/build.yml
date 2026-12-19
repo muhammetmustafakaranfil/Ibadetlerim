@@ -1,8 +1,5 @@
 name: Build Ibadetlerim APK
-on:
-  push:
-    branches: [ "main" ]
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,120 +9,22 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Prepare Sources
+      - name: Setup All
         run: |
           NS=$(echo "aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk" | base64 -d)
           API=$(echo "aHR0cHM6Ly9hcGkuYWxhZGhhbi5jb20vdjE=" | base64 -d)
           mkdir -p app/src/main/res/xml app/src/main/res/layout app/src/main/res/drawable app/src/main/java/com/ibadetlerim/app
           sed -i 's/const steps = *;/const steps = [1, 10, 100, 1000];/g' app/src/main/assets/index.html
           sed -i 's/ic_launcher_allah.jpg/ic_launcher_allah.png/g' app/src/main/assets/index.html
-          cat << EOF >> app/src/main/assets/index.html
-          <script>
-          fetchTimes = async function(url, label) {
-            try {
-              const targetUrl = url.includes('latitude=') ? '$API/timings?' + url.split('?')[1] : '$API/timingsByCity?city=' + encodeURIComponent(state.city) + '&country=' + encodeURIComponent(state.country) + '&method=13';
-              const res = await fetch(targetUrl); const data = await res.json(); const t = data.data.timings;
-              const fajr = t.Fajr.slice(0,5), sun = t.Sunrise.slice(0,5), dhuhr = t.Dhuhr.slice(0,5), asr = t.Asr.slice(0,5), maghrib = t.Maghrib.slice(0,5), isha = t.Isha.slice(0,5);
-              const israk = addMinutes(sun, 45), evvabin = addMinutes(maghrib, 15), teheccud = addMinutes(fajr, -90);
-              document.getElementById('locTitle').innerText = 'KONUM: ' + label.toUpperCase();
-              document.getElementById('t-fajr').innerText = fajr; document.getElementById('t-sun').innerText = sun; document.getElementById('t-dhuhr').innerText = dhuhr;
-              document.getElementById('t-asr').innerText = asr; document.getElementById('t-maghrib').innerText = maghrib; document.getElementById('t-isha').innerText = isha;
-              document.getElementById('t-israk').innerText = israk; document.getElementById('t-evvabin').innerText = evvabin; document.getElementById('t-teheccud').innerText = teheccud;
-              if (window.AndroidWidget) window.AndroidWidget.updateWidget(label, 'İmsak:' + fajr + ' Güneş:' + sun + ' Öğle:' + dhuhr + '\nİkindi:' + asr + ' Akşam:' + maghrib + ' Yatsı:' + isha, 'Teheccüd:' + teheccud + ' • İşrak:' + israk + ' • Evvabin:' + evvabin);
-            } catch (e) {}
-          };
-          fetchTimes('$API/timingsByCity', state.city);
-          </script>
-          EOF
-          cat << 'EOF' > app/src/main/java/com/ibadetlerim/app/MainActivity.kt
-          package com.ibadetlerim.app
-          import android.Manifest
-          import android.annotation.SuppressLint
-          import android.appwidget.AppWidgetManager
-          import android.content.ComponentName
-          import android.content.Context
-          import android.content.Intent
-          import android.content.pm.PackageManager
-          import android.os.Bundle
-          import android.webkit.*
-          import androidx.appcompat.app.AppCompatActivity
-          import androidx.core.app.ActivityCompat
-          import androidx.core.content.ContextCompat
-          class MainActivity : AppCompatActivity() {
-              @SuppressLint("SetJavaScriptEnabled")
-              override fun onCreate(savedInstanceState: Bundle?) {
-                  super.onCreate(savedInstanceState)
-                  val perms = arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-                  val missing = perms.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
-                  if (missing.isNotEmpty()) ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
-                  val webView = WebView(this)
-                  setContentView(webView)
-                  webView.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = true; allowUniversalAccessFromFileURLs = true; allowFileAccessFromFileURLs = true; mediaPlaybackRequiresUserGesture = false; setGeolocationEnabled(true) }
-                  webView.addJavascriptInterface(WidgetBridge(this), "AndroidWidget")
-                  webView.webChromeClient = object : WebChromeClient() {
-                      override fun onPermissionRequest(request: PermissionRequest) { request.grant(request.resources) }
-                      override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) { callback.invoke(origin, true, false) }
-                  }
-                  webView.loadUrl("file:///android_asset/index.html")
-              }
-              class WidgetBridge(private val context: Context) {
-                  @JavascriptInterface
-                  fun updateWidget(city: String, farzText: String, nafileText: String) {
-                      val prefs = context.getSharedPreferences("IbadetlerimPrefs", Context.MODE_PRIVATE)
-                      prefs.edit().putString("city", city).putString("farz_text", farzText).putString("nafile_text", nafileText).apply()
-                      val intent = Intent(context, PrayerWidgetProvider::class.java).apply { action = AppWidgetManager.ACTION_APPWIDGET_UPDATE }
-                      val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
-                      intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-                      context.sendBroadcast(intent)
-                  }
-              }
-          }
-          EOF
-          cat << 'EOF' > app/src/main/java/com/ibadetlerim/app/PrayerWidgetProvider.kt
-          package com.ibadetlerim.app
-          import android.app.PendingIntent
-          import android.appwidget.AppWidgetManager
-          import android.appwidget.AppWidgetProvider
-          import android.content.Context
-          import android.content.Intent
-          import android.widget.RemoteViews
-          class PrayerWidgetProvider : AppWidgetProvider() {
-              override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-                  val prefs = context.getSharedPreferences("IbadetlerimPrefs", Context.MODE_PRIVATE)
-                  val city = prefs.getString("city", "KONUM") ?: "KONUM"
-                  val farz = prefs.getString("farz_text", "İmsak: 05:42 | Güneş: 07:12 | Öğle: 13:14\nİkindi: 16:02 | Akşam: 18:38 | Yatsı: 20:05")
-                  val nafile = prefs.getString("nafile_text", "Teheccüd: 03:15 • İşrak: 07:58 • Evvabin: 19:10")
-                  for (appWidgetId in appWidgetIds) {
-                      val views = RemoteViews(context.packageName, R.layout.widget_prayer)
-                      views.setTextViewText(R.id.widget_city, city.uppercase())
-                      views.setTextViewText(R.id.widget_farz_row, farz)
-                      views.setTextViewText(R.id.widget_nafile_row, nafile)
-                      val intent = Intent(context, MainActivity::class.java)
-                      val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                      views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
-                      appWidgetManager.updateAppWidget(appWidgetId, views)
-                  }
-              }
-          }
-          EOF
-          cat << EOF > app/src/main/res/xml/prayer_widget_info.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <appwidget-provider xmlns:android="$NS" android:minWidth="250dp" android:minHeight="110dp" android:minResizeWidth="180dp" android:minResizeHeight="80dp" android:targetCellWidth="4" android:targetCellHeight="2" android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000" android:initialLayout="@layout/widget_prayer" android:widgetCategory="home_screen" />
-          EOF
-          cat << EOF > app/src/main/res/layout/widget_prayer.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="$NS" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#064E3B" android:orientation="vertical" android:padding="10dp">
-              <TextView android:id="@+id/widget_city" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="İBADETLERİM • VAKİTLER" android:textColor="#A7F3D0" android:textSize="12sp" android:textStyle="bold" />
-              <TextView android:id="@+id/widget_farz_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="İmsak: 05:42 | Güneş: 07:12 | Öğle: 13:14\nİkindi: 16:02 | Akşam: 18:38 | Yatsı: 20:05" android:textColor="#FFFFFF" android:textSize="11sp" />
-              <TextView android:id="@+id/widget_nafile_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="#047857" android:padding="5dp" android:text="Teheccüd: 03:15 • İşrak: 07:58 • Evvabin: 19:10" android:textColor="#ECFDF5" android:textSize="10.5sp" android:textStyle="bold" />
-          </LinearLayout>
-          EOF
+          printf '<script>fetchTimes=async(u,l)=>{try{const q=u.includes("latitude=")?"%s/timings?"+u.split("?")[1]:"%s/timingsByCity?city="+encodeURIComponent(state.city)+"&country="+encodeURIComponent(state.country)+"&method=13";const r=await fetch(q),d=await r.json(),t=d.data.timings,f=t.Fajr.slice(0,5),s=t.Sunrise.slice(0,5),dh=t.Dhuhr.slice(0,5),a=t.Asr.slice(0,5),m=t.Maghrib.slice(0,5),i=t.Isha.slice(0,5),is=addMinutes(s,45),ev=addMinutes(m,15),th=addMinutes(f,-90);document.getElementById("locTitle").innerText="KONUM: "+l.toUpperCase();document.getElementById("t-fajr").innerText=f;document.getElementById("t-sun").innerText=s;document.getElementById("t-dhuhr").innerText=dh;document.getElementById("t-asr").innerText=a;document.getElementById("t-maghrib").innerText=m;document.getElementById("t-isha").innerText=i;document.getElementById("t-israk").innerText=is;document.getElementById("t-evvabin").innerText=ev;document.getElementById("t-teheccud").innerText=th;if(window.AndroidWidget)window.AndroidWidget.updateWidget(l,"İmsak:"+f+" Güneş:"+s+" Öğle:"+dh+"\\nİkindi:"+a+" Akşam:"+m+" Yatsı:"+i,"Teheccüd:"+th+" • İşrak:"+is+" • Evvabin:"+ev);}catch(e){}};fetchTimes("%s/timingsByCity",state.city);</script>' "$API" "$API" "$API" >> app/src/main/assets/index.html
+          printf 'package com.ibadetlerim.app\nimport android.Manifest\nimport android.appwidget.AppWidgetManager\nimport android.content.*\nimport android.content.pm.PackageManager\nimport android.os.Bundle\nimport android.webkit.*\nimport androidx.appcompat.app.AppCompatActivity\nimport androidx.core.app.ActivityCompat\nimport androidx.core.content.ContextCompat\nclass MainActivity:AppCompatActivity(){override fun onCreate(b:Bundle?){super.onCreate(b);val p=arrayOf(Manifest.permission.RECORD_AUDIO,Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION).filter{ContextCompat.checkSelfPermission(this,it)!=PackageManager.PERMISSION_GRANTED};if(p.isNotEmpty())ActivityCompat.requestPermissions(this,p.toTypedArray(),101);val w=WebView(this);setContentView(w);w.settings.apply{javaScriptEnabled=true;domStorageEnabled=true;allowFileAccess=true;allowUniversalAccessFromFileURLs=true;allowFileAccessFromFileURLs=true;mediaPlaybackRequiresUserGesture=false;setGeolocationEnabled(true)};w.addJavascriptInterface(WB(this),"AndroidWidget");w.webChromeClient=object:WebChromeClient(){override fun onPermissionRequest(r:PermissionRequest){r.grant(r.resources)};override fun onGeolocationPermissionsShowPrompt(o:String,c:GeolocationPermissions.Callback){c.invoke(o,true,false)}};w.loadUrl("file:///android_asset/index.html")};class WB(val c:Context){@JavascriptInterface fun updateWidget(city:String,f:String,n:String){c.getSharedPreferences("IbadetlerimPrefs",0).edit().putString("city",city).putString("farz_text",f).putString("nafile_text",n).apply();val i=Intent(c,PrayerWidgetProvider::class.java).apply{action=AppWidgetManager.ACTION_APPWIDGET_UPDATE};i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS,AppWidgetManager.getInstance(c).getAppWidgetIds(ComponentName(c,PrayerWidgetProvider::class.java)));c.sendBroadcast(i)}}}' > app/src/main/java/com/ibadetlerim/app/MainActivity.kt
+          printf 'package com.ibadetlerim.app\nimport android.app.PendingIntent\nimport android.appwidget.*\nimport android.content.*\nimport android.widget.RemoteViews\nclass PrayerWidgetProvider:AppWidgetProvider(){override fun onUpdate(c:Context,m:AppWidgetManager,ids:IntArray){val p=c.getSharedPreferences("IbadetlerimPrefs",0);for(id in ids){val v=RemoteViews(c.packageName,R.layout.widget_prayer);v.setTextViewText(R.id.widget_city,(p.getString("city","KONUM")?:"KONUM").uppercase());v.setTextViewText(R.id.widget_farz_row,p.getString("farz_text","İmsak:05:42 | Güneş:07:12 | Öğle:13:14\\nİkindi:16:02 | Akşam:18:38 | Yatsı:20:05"));v.setTextViewText(R.id.widget_nafile_row,p.getString("nafile_text","Teheccüd:03:15 • İşrak:07:58 • Evvabin:19:10"));v.setOnClickPendingIntent(R.id.widget_root,PendingIntent.getActivity(c,0,Intent(c,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE));m.updateAppWidget(id,v)}}}' > app/src/main/java/com/ibadetlerim/app/PrayerWidgetProvider.kt
+          printf '<?xml version="1.0" encoding="utf-8"?><appwidget-provider xmlns:android="%s" android:minWidth="250dp" android:minHeight="110dp" android:minResizeWidth="180dp" android:minResizeHeight="80dp" android:targetCellWidth="4" android:targetCellHeight="2" android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000" android:initialLayout="@layout/widget_prayer" android:widgetCategory="home_screen"/>' "$NS" > app/src/main/res/xml/prayer_widget_info.xml
+          printf '<?xml version="1.0" encoding="utf-8"?><LinearLayout xmlns:android="%s" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#064E3B" android:orientation="vertical" android:padding="10dp"><TextView android:id="@+id/widget_city" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="İBADETLERİM • VAKİTLER" android:textColor="#A7F3D0" android:textSize="12sp" android:textStyle="bold"/><TextView android:id="@+id/widget_farz_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="İmsak: 05:42 | Güneş: 07:12 | Öğle: 13:14\\nİkindi: 16:02 | Akşam: 18:38 | Yatsı: 20:05" android:textColor="#FFFFFF" android:textSize="11sp"/><TextView android:id="@+id/widget_nafile_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="#047857" android:padding="5dp" android:text="Teheccüd: 03:15 • İşrak: 07:58 • Evvabin: 19:10" android:textColor="#ECFDF5" android:textSize="10.5sp" android:textStyle="bold"/></LinearLayout>' "$NS" > app/src/main/res/layout/widget_prayer.xml
           find app/src/main -name "*.xml" -exec sed -i "s|http://android.com|$NS|g" {} +
-          if [ -f app/src/main/res/drawable/ic_launcher_allah.jpg ]; then
-            cat << 'EOF' > ConvertIcon.java
-          import javax.imageio.ImageIO;
-          import java.awt.image.BufferedImage;
-          import java.io.File;
-          public class ConvertIcon {
-            public static void main(String[] args) throws Exception {
-              BufferedImage img = ImageIO.read(new File("app/src/main/res/drawable/ic_launcher_allah.jpg"));
+          if [ -f app/src/main/res/drawable/ic_launcher_allah.jpg ]; then printf 'import javax.imageio.ImageIO;import java.io.File;public class C{public static void main(String[] a)throws Exception{ImageIO.write(ImageIO.read(new File("app/src/main/res/drawable/ic_launcher_allah.jpg")),"png",new File("app/src/main/res/drawable/ic_launcher_allah.png"));}}' > C.java && javac C.java && java C && rm -f app/src/main/res/drawable/ic_launcher_allah.jpg C.java C.class; fi
+      - run: gradle wrapper --gradle-version 8.5 && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IBADETLERIM-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
