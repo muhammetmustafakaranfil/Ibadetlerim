@@ -27,7 +27,10 @@ printf '<?xml version="1.0" encoding="utf-8"?><LinearLayout xmlns:android="%s" a
 if [ -f app/src/main/res/drawable/ic_launcher_allah.jpg ]; then printf 'import javax.imageio.ImageIO;import java.io.File;public class C{public static void main(String[] a)throws Exception{ImageIO.write(ImageIO.read(new File("app/src/main/res/drawable/ic_launcher_allah.jpg")),"png",new File("app/src/main/res/drawable/ic_launcher_allah.png"));}}' > C.java && javac C.java && java C && rm -f app/src/main/res/drawable/ic_launcher_allah.jpg C.java C.class; fi
 gradle wrapper --gradle-version 8.5
 chmod +x gradlew
-./gradlew assembleDebug
+sed -i 's/state\.v5/state.v9/g; s/state\.v6/state.v9/g; s/state\.v7/state.v9/g' app/src/main/assets/zikir_ek.js
+sed -i 's/besmeleImg ?/(!z.name.includes("SURESİ") \&\& besmeleImg) ?/g; s/Allah doğru söyledi.../ALLAH DOĞRU SÖYLEDİ.../g' app/src/main/assets/zikir_ek.js
+sed -i 's|ayetler/|file:///android_asset/ayetler/|g' app/src/main/assets/zikir_ek.js
+grep -q 'AYET_IMGS =' app/src/main/assets/zikir_ek.js || sed -i 's|renderBody();|window.AYET_IMGS={"BESMELE":"file:///android_asset/ayetler/besmele.png","İHLAS SURESİ":"file:///android_asset/ayetler/ihlas.png","FATİHA SURESİ":"file:///android_asset/ayetler/fatiha.png","FELAK SURESİ":"file:///android_asset/ayetler/felak.png","NAS SURESİ":"file:///android_asset/ayetler/nas.png","ZUMER SURESİ 53 AYET":"file:///android_asset/ayetler/zumer53.png","BAKARA SURESİ 37 AYET":"file:///android_asset/ayetler/bakara37.png","NİSA SURESİ 106 AYET":"file:///android_asset/ayetler/nisa106.png","BAKARA SURESİ 160 AYET":"file:///android_asset/ayetler/bakara160.png","FURKAN SURESİ 70 AYET":"file:///android_asset/ayetler/furkan70.png","MAİDE SURESİ 39 AYET":"file:///android_asset/ayetler/maide39.png","NİSA SURESİ 99 AYET":"file:///android_asset/ayetler/nisa99.png","BAKARA SURESİ 225 AYET":"file:///android_asset/ayetler/bakara225.png"};renderBody();|' app/src/main/assets/zikir_ek.js
 sed -i 's/state\.v5/state.v9/g; s/state\.v6/state.v9/g; s/state\.v7/state.v9/g' app/src/main/assets/zikir_ek.js
 sed -i 's/besmeleImg ?/(!z.name.includes("SURESİ") \&\& besmeleImg) ?/g; s/Allah doğru söyledi.../ALLAH DOĞRU SÖYLEDİ.../g' app/src/main/assets/zikir_ek.js
 sed -i 's|ayetler/|file:///android_asset/ayetler/|g' app/src/main/assets/zikir_ek.js
