@@ -159,3 +159,18 @@ window.toggleHatim12 = (y, hNo, c) => {
 };
 
 renderBody();
+window.AYET_IMGS = {
+  "BESMELE": "ayetler/besmele.png",
+  "İHLAS SURESİ": "ayetler/ihlas.png",
+  "FATİHA SURESİ": "ayetler/fatiha.png",
+  "FELAK SURESİ": "ayetler/felak.png",
+  "NAS SURESİ": "ayetler/nas.png",
+  "ZUMER SURESİ 53 AYET": "ayetler/zumer53.png",
+  "BAKARA SURESİ 37 AYET": "ayetler/bakara37.png",
+  "NİSA SURESİ 106 AYET": "ayetler/nisa106.png",
+  "BAKARA SURESİ 160 AYET": "ayetler/bakara160.png",
+  "FURKAN SURESİ 70 AYET": "ayetler/furkan70.png",
+  "MAİDE SURESİ 39 AYET": "ayetler/maide39.png",
+  "NİSA SURESİ 99 AYET": "ayetler/nisa99.png",
+  "BAKARA SURESİ 225 AYET": "ayetler/bakara225.png"
+};
