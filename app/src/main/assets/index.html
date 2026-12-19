@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>İBADETLERİM</title>
+<style>
+:root { --primary: #064E3B; --primary-light: #047857; --bg: #F3F4F6; --card: #FFFFFF; --text: #111827; --border: #D1D5DB; }
+* { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 70px; }
+header { background: var(--primary); color: #fff; padding: 14px; text-align: center; }
+.logo-box { width: 68px; height: 68px; background: #064E3B; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; border-radius: 14px; overflow: hidden; }
+.logo-box img { width: 100%; height: 100%; object-fit: cover; }
+h1 { margin: 0; font-size: 20px; letter-spacing: 1px; font-weight: 800; }
+.vakit-bar { background: var(--primary-light); color: #fff; padding: 10px; font-size: 12px; }
+.vakit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; margin-top: 6px; }
+.vakit-cell { background: rgba(0,0,0,0.2); padding: 5px; border-radius: 6px; }
+.nafile-row { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.25); display: flex; justify-content: space-around; font-weight: bold; font-size: 11px; }
+.nav-tabs { display: flex; overflow-x: auto; background: var(--card); border-bottom: 2px solid var(--border); position: sticky; top: 0; z-index: 10; }
+.nav-tab { padding: 12px 14px; font-weight: 700; font-size: 12px; white-space: nowrap; border: none; background: none; color: var(--text); cursor: pointer; border-bottom: 3px solid transparent; }
+.nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.container { padding: 12px; max-width: 600px; margin: 0 auto; }
+.card { background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.btn { background: var(--primary); color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; }
+.btn-danger { background: #DC2626; color: #fff; }
+.list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 13px; cursor: pointer; }
+.grid-boxes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+.chk-box { border: 1.5px solid var(--border); border-radius: 6px; padding: 8px 2px; text-align: center; font-size: 11px; font-weight: 700; cursor: pointer; background: #fff; color: #111; }
+.chk-box.done { background: var(--primary); color: #fff; border-color: var(--primary); }
+input, select, textarea { width: 100%; padding: 9px; border: 1px solid var(--border); border-radius: 8px; margin-top: 4px; margin-bottom: 8px; font-size: 13px; }
+.row { display: flex; gap: 6px; align-items: center; }
+.badge { background: #E5E7EB; color: #111; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo-box"><img src="file:///android_res/drawable/ic_launcher_allah.jpg" alt="Allah"></div>
+  <h1>İBADETLERİM</h1>
+</header>
+<div class="vakit-bar">
+  <div class="row" style="justify-content:space-between;">
+    <strong id="locTitle">KONUM: İSTANBUL</strong>
+    <button onclick="askLocation()" style="background:#fff;color:#064E3B;border:none;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;">Konumu Güncelle</button>
+  </div>
+  <div class="vakit-grid">
+    <div class="vakit-cell">İMSAK<br><b id="t-fajr">--:--</b></div>
+    <div class="vakit-cell">GÜNEŞ<br><b id="t-sun">--:--</b></div>
+    <div class="vakit-cell">ÖĞLE<br><b id="t-dhuhr">--:--</b></div>
+    <div class="vakit-cell">İKİNDİ<br><b id="t-asr">--:--</b></div>
+    <div class="vakit-cell">AKŞAM<br><b id="t-maghrib">--:--</b></div>
+    <div class="vakit-cell">YATSI<br><b id="t-isha">--:--</b></div>
+  </div>
+  <div class="nafile-row">
+    <span>TEHECCÜD: <b id="t-teheccud">--:--</b></span>
+    <span>İŞRAK: <b id="t-israk">--:--</b></span>
+    <span>EVVABİN: <b id="t-evvabin">--:--</b></span>
+  </div>
+</div>
+<div class="nav-tabs" id="mainTabs"></div>
+<div class="container" id="appBody"></div>
+<script>
+const DEFAULT_TABS = [
+  { id: 'namazlarim', title: 'NAMAZLARIM' },
+  { id: 'tesbihat', title: 'FARZ NAMAZLARIMIN TESPİHATLARI' },
+  { id: 'hatimlerim', title: 'HATİMLERİM' },
+  { id: 'zikirlerim', title: 'ZİKİRLERİM' },
+  { id: 'notlarim', title: 'NOTLARIM' },
+  { id: 'ayarlar', title: 'AYARLAR' }
+];
+let state = JSON.parse(localStorage.getItem('ibadetlerim_v1')) || {
+  tabs: DEFAULT_TABS, activeTab: 'namazlarim',
+  theme: { primary: '#064E3B', light: '#047857', bg: '#F3F4F6', card: '#FFFFFF', text: '#111827' },
+  checks: {}, customCounts: {}, hatim: {},
+  zikirler: [
+    { id: 1, name: 'ALLAH', count: 0, target: 3780000 },
+    { id: 2, name: 'SÜBHÂNALLAH', count: 0, target: 3780000 },
+    { id: 3, name: 'ELHAMDÜLİLLAH', count: 0, target: 3780000 },
+    { id: 4, name: 'ALLÂHU EKBER', count: 0, target: 3780000 },
+    { id: 5, name: 'LÂ İLÂHE İLLALLÂH', count: 0, target: 3780000 }
+  ],
+  zikirArchive: [], notes: [], city: 'İstanbul', country: 'Turkey'
+};
+let subView = null, pageOffset = 0, zikirStep = 1, activeVoiceZikirId = null, recognition = null;
+function save() { localStorage.setItem('ibadetlerim_v1', JSON.stringify(state)); }
+function applyTheme() {
+  const r = document.documentElement.style;
+  r.setProperty('--primary', state.theme.primary); r.setProperty('--primary-light', state.theme.light);
+  r.setProperty('--bg', state.theme.bg); r.setProperty('--card', state.theme.card); r.setProperty('--text', state.theme.text);
+}
+function addMinutes(timeStr, mins) {
+  let [h, m] = timeStr.split(':').map(Number);
+  let total = (h * 60 + m + mins + 1440) % 1440;
+  return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+}
+async function fetchTimes(url, label) {
+  try {
+    const res = await fetch(url); const data = await res.json(); const t = data.data.timings;
+    const fajr = t.Fajr.slice(0,5), sun = t.Sunrise.slice(0,5), dhuhr = t.Dhuhr.slice(0,5);
+    const asr = t.Asr.slice(0,5), maghrib = t.Maghrib.slice(0,5), isha = t.Isha.slice(0,5);
+    const israk = addMinutes(sun, 45), evvabin = addMinutes(maghrib, 15), teheccud = addMinutes(fajr, -90);
+    document.getElementById('locTitle').innerText = 'KONUM: ' + label.toUpperCase();
+    document.getElementById('t-fajr').innerText = fajr; document.getElementById('t-sun').innerText = sun;
+    document.getElementById('t-dhuhr').innerText = dhuhr; document.getElementById('t-asr').innerText = asr;
+    document.getElementById('t-maghrib').innerText = maghrib; document.getElementById('t-isha').innerText = isha;
+    document.getElementById('t-israk').innerText = israk; document.getElementById('t-evvabin').innerText = evvabin;
+    document.getElementById('t-teheccud').innerText = teheccud;
+    if (window.AndroidWidget) {
+      window.AndroidWidget.updateWidget(label, `İmsak:${fajr} Güneş:${sun} Öğle:${dhuhr}\nİkindi:${asr} Akşam:${maghrib} Yatsı:${isha}`, `Teheccüd:${teheccud} • İşrak:${israk} • Evvabin:${evvabin}`);
+    }
+  } catch (e) {}
+}
+function askLocation() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      fetchTimes('https://aladhan.com' + pos.coords.latitude + '&longitude=' + pos.coords.longitude + '&method=13', 'GPS KONUMUNUZ');
+    }, () => {
+      fetchTimes('https://aladhan.com' + encodeURIComponent(state.city) + '&country=' + encodeURIComponent(state.country) + '&method=13', state.city);
+    });
+  }
+}
+function renderTabs() {
+  document.getElementById('mainTabs').innerHTML = state.tabs.map(t => `<button class="nav-tab ${state.activeTab === t.id ? 'active' : ''}" onclick="selectTab('${t.id}')">${t.title}</button>`).join('');
+}
+function selectTab(id) { state.activeTab = id; subView = null; pageOffset = 0; save(); renderTabs(); renderBody(); }
+function render13kGrid(key, title) {
+  const checked = state.checks[key] || {}, doneCount = Object.keys(checked).length;
+  const start = pageOffset * 100 + 1, end = Math.min(start + 99, 13000);
+  let boxes = '';
+  for (let i = start; i <= end; i++) boxes += `<div class="chk-box ${checked[i] ? 'done' : ''}" onclick="toggle13k('${key}',${i},'${title}')">${checked[i] ? '✓ ' : ''}${i}</div>`;
+  return `<div class="card"><button class="btn-outline" onclick="subView=null;renderBody()">← GERİ DÖN</button><h3 style="margin:10px 0 4px;">${title}</h3><div class="badge">TAMAMLANAN: ${doneCount} / 13.000</div><div style="margin-top:10px;padding:8px;background:#F9FAFB;color:#111;border-radius:8px;"><b style="font-size:12px;">TOPLU İŞARETLEME (1 - 13.000)</b><div class="row" style="margin-top:6px;"><input type="number" id="bulkStart" placeholder="Başlangıç (1)" min="1" max="13000"><input type="number" id="bulkEnd" placeholder="Bitiş (365)" min="1" max="13000"><button class="btn" onclick="bulkMark('${key}','${title}')">İŞARETLE</button></div></div><div class="row" style="margin-top:10px;justify-content:space-between;"><button class="btn-outline" onclick="if(pageOffset>0){pageOffset--;renderBody();}">◀ Önceki 100</button><span style="font-size:12px;font-weight:700;">${start} - ${end}</span><button class="btn-outline" onclick="if(pageOffset<129){pageOffset++;renderBody();}">Sonraki 100 ▶</button></div><div class="grid-boxes">${boxes}</div></div>`;
+}
+function toggle13k(key, num, title) {
+  if (!state.checks[key]) state.checks[key] = {};
+  if (state.checks[key][num]) delete state.checks[key][num]; else state.checks[key][num] = true;
+  save(); document.getElementById('appBody').innerHTML = render13kGrid(key, title);
+}
+function bulkMark(key, title) {
+  const s = parseInt(document.getElementById('bulkStart').value), e = parseInt(document.getElementById('bulkEnd').value);
+  if (!s || !e || s < 1 || e > 13000 || s > e) return alert('Lütfen 1 ile 13.000 arasında geçerli bir aralık girin.');
+  if (!state.checks[key]) state.checks[key] = {};
+  for (let i = s; i <= e; i++) state.checks[key][i] = true;
+  save(); document.getElementById('appBody').innerHTML = render13kGrid(key, title);
+}
+function renderCustomCounter(key, title) {
+  const val = state.customCounts[key] || 0;
+  return `<div class="card"><button class="btn-outline" onclick="subView=null;renderBody()">← GERİ DÖN</button><h3>${title}</h3><p>Kılınan Toplam Sayı: <b style="font-size:22px;color:var(--primary);">${val}</b></p><div class="row"><button class="btn" onclick="state.customCounts['${key}']=(state.customCounts['${key}']||0)+1;save();renderBody();">+1 EKLE</button><button class="btn-outline" onclick="state.customCounts['${key}']=Math.max(0,(state.customCounts['${key}']||0)-1);save();renderBody();">-1 EKSİLT</button></div><div class="row" style="margin-top:10px;"><input type="number" id="customAddInput" placeholder="Kendin sayı ekle..."><button class="btn" onclick="const v=parseInt(document.getElementById('customAddInput').value)||0;state.customCounts['${key}']=(state.customCounts['${key}']||0)+v;save();renderBody();">EKLE</button></div></div>`;
+}
+function renderNamazlarim() {
+  if (subView) {
+    if (subView.type === '13k') return render13kGrid(subView.key, subView.title);
+    if (subView.type === 'custom') return renderCustomCounter(subView.key, subView.title);
+    const menus = {
+      farz: [{ k: 'farz_sabah', t: 'SABAH NAMAZLARIM', type: '13k' },{ k: 'farz_oglen', t: 'ÖĞLEN NAMAZLARIM', type: '13k' },{ k: 'farz_ikindi', t: 'İKİNDİ NAMAZLARIM', type: '13k' },{ k: 'farz_aksam', t: 'AKŞAM NAMAZLARIM', type: '13k' },{ k: 'farz_yatsi', t: 'YATSI NAMAZLARIM', type: '13k' }],
+      sunnet: [{ k: 'sun_sabah', t: 'SABAH NAMAZIMIN SÜNNETİ', type: 'custom' },{ k: 'sun_oglen', t: 'ÖĞLEN NAMAZIMIN SÜNNETİ', type: 'custom' },{ k: 'sun_ikindi', t: 'İKİNDİ NAMAZIMIN SÜNNETİ', type: 'custom' },{ k: 'sun_aksam', t: 'AKŞAM NAMAZIMIN SÜNNETİ', type: 'custom' },{ k: 'sun_yatsi', t: 'YATSI NAMAZIM SÜNNETİ', type: 'custom' }],
+      nafile: [{ k: 'naf_teheccud', t: 'TEHECCÜD NAMAZLARIM', type: 'custom' },{ k: 'naf_israk', t: 'İŞRAK NAMAZLARIM', type: 'custom' },{ k: 'naf_evvabin', t: 'EVVABİN NAMAZLARIM', type: 'custom' },{ k: 'naf_kabir', t: 'KABİR NUR NAMAZLARIM', type: 'custom' }],
+      bayram: [{ k: 'bay_kurban', t: 'KURBAN BAYRAMI NAMAZLARIM', type: 'custom' },{ k: 'bay_ramazan', t: 'RAMAZAN BAYRAMI NAMAZLARIM', type: 'custom' }],
+      kandil: [{ k: 'kan_mirac', t: 'MİRAÇ KANDİLİ NAMAZLARIM', type: 'custom' },{ k: 'kan_mevlid', t: 'MEVLİD KANDİLİ NAMAZLARIM', type: 'custom' },{ k: 'kan_regaip', t: 'REGAİP KANDİLİ NAMAZLARIM', type: 'custom' },{ k: 'kan_berat', t: 'BERAT KANDİLİ NAMAZLARIM', type: 'custom' },{ k: 'kan_kadir', t: 'KADİR KANDİLİ NAMAZLARIM', type: 'custom' }]
+    };
+    const items = menus[subView.cat] || [];
+    return `<div class="card"><button class="btn-outline" onclick="subView=null;renderBody()">← NAMAZLARIM</button><h3>${subView.title}</h3>` + items.map(i => `<div class="list-item" onclick="subView={type:'${i.type}',key:'${i.k}',title:'${i.t}'};pageOffset=0;renderBody()"><span>${i.t}</span><span>▶</span></div>`).join('') + `</div>`;
+  }
+  return `<div class="card"><div class="list-item" onclick="subView={cat:'farz',title:'FARZ NAMAZLARIM'};renderBody()"><span>FARZ NAMAZLARIM</span><span>▶</span></div><div class="list-item" onclick="subView={cat:'sunnet',title:'SÜNNET NAMAZLARIM'};renderBody()"><span>SÜNNET NAMAZLARIM</span><span>▶</span></div><div class="list-item" onclick="subView={type:'custom',key:'vitir',title:'VİTİR NAMAZLARIM'};renderBody()"><span>VİTİR NAMAZLARIM</span><span>▶</span></div><div class="list-item" onclick="subView={type:'custom',key:'cuma',title:'CUMA NAMAZLARIM'};renderBody()"><span>CUMA NAMAZLARIM</span><span>▶</span></div><div class="list-item" onclick="subView={cat:'nafile',title:'NAFİLE NAMAZLARIM'};renderBody()"><span>NAFİLE NAMAZLARIM</span><span>▶</span></div><div class="list-item" onclick="subView={cat:'bayram',title:'BAYRAM NAMAZLARIM'};renderBody()"><span>BAYRAM NAMAZLARIM</span><span>▶</span></div><div class="list-item" onclick="subView={type:'custom',key:'teravih',title:'TERAVİH NAMAZLARIM'};renderBody()"><span>TERAVİH NAMAZLARIM</span><span>▶</span></div><div class="list-item" onclick="subView={cat:'kandil',title:'KANDİL NAMAZLARIM'};renderBody()"><span>KANDİL NAMAZLARIM</span><span>▶</span></div></div>`;
+}
+function renderTesbihat() {
+  if (subView && subView.type === '13k') return render13kGrid(subView.key, subView.title);
+  const list = [{ k: 'tes_sabah', t: 'SABAH NAMAZLARIMIN TESPİHATLARI' },{ k: 'tes_oglen', t: 'ÖĞLEN NAMAZLARIMIN TESPİHATLARI' },{ k: 'tes_ikindi', t: 'İKİNDİ NAMAZLARIMIN TESPİHATLARI' },{ k: 'tes_aksam', t: 'AKŞAM NAMAZLARIMIN TESPİHATLARI' },{ k: 'tes_yatsi', t: 'YATSI NAMAZLARIMIN TESPİHATLARI' }];
+  return `<div class="card">` + list.map(i => `<div class="list-item" onclick="subView={type:'13k',key:'${i.k}',title:'${i.t}'};pageOffset=0;renderBody()"><span>${i.t}</span><span>▶</span></div>`).join('') + `</div>`;
+}
+function renderHatimlerim() {
+  if (subView && subView.year) {
+    const y = subView.year, h = state.hatim[y] || {}; let grid = '';
+    for (let c = 1; c <= 30; c++) grid += `<div class="chk-box ${h[c] ? 'done' : ''}" onclick="toggleHatim(${y},${c})">${h[c] ? '✓ ' : ''}${c}. CÜZ</div>`;
+    return `<div class="card"><button class="btn-outline" onclick="subView=null;renderBody()">← YILLAR (1995 - 2035)</button><h3>${y} YILI HATİM TAKİBİ</h3><div class="badge">TAMAMLANAN: ${Object.keys(h).length} / 30 CÜZ</div><div class="grid-boxes">${grid}</div></div>`;
+  }
+  let yearsHtml = '';
+  for (let y = 1995; y <= 2035; y++) {
+    const cnt = Object.keys(state.hatim[y] || {}).length;
+    yearsHtml += `<div class="list-item" onclick="subView={year:${y}};renderBody()"><span>${y} HATİMLERİM</span><span class="badge">${cnt}/30 Cüz</span></div>`;
+  }
+  return `<div class="card">${yearsHtml}</div>`;
+}
+function toggleHatim(y, c) {
+  if (!state.hatim[y]) state.hatim[y] = {};
+  if (state.hatim[y][c]) delete state.hatim[y][c]; else state.hatim[y][c] = true;
+  save(); renderBody();
+}
+function toggleVoice(id) {
+  const z = state.zikirler.find(x => x.id === id); if (!z) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return alert('Cihaz sesli algılamayı desteklemiyor.');
+  if (activeVoiceZikirId === id && recognition) { recognition.stop(); activeVoiceZikirId = null; renderBody(); return; }
+  activeVoiceZikirId = id; recognition = new SR(); recognition.lang = 'tr-TR'; recognition.continuous = true; recognition.interimResults = false;
+  recognition.onresult = (event) => {
+    const transcript = event.results[event.results.length - 1].transcript.toLocaleLowerCase('tr-TR');
+    if (transcript.includes(z.name.toLocaleLowerCase('tr-TR'))) changeZikir(id, zikirStep);
+  };
+  recognition.onend = () => { if (activeVoiceZikirId === id) recognition.start(); };
+  recognition.start(); renderBody();
+}
+function changeZikir(id, delta) {
+  const z = state.zikirler.find(x => x.id === id); if (!z) return;
+  z.count = Math.max(0, z.count + delta);
+  if (z.count >= z.target) state.zikirArchive.unshift({ name: z.name, count: z.count, status: 'TAMAMLANDI', date: new Date().toLocaleDateString('tr-TR') });
+  save(); renderBody();
+}
+function deleteZikir(id) {
+  const idx = state.zikirler.findIndex(x => x.id === id); if (idx === -1) return;
+  const z = state.zikirler[idx];
+  state.zikirArchive.unshift({ name: z.name, count: z.count, status: 'SİLİNDİ', date: new Date().toLocaleDateString('tr-TR') });
+  state.zikirler.splice(idx, 1); save(); renderBody();
+}
+function renderZikirlerim() {
+  const steps =;
+  let stepBtns = steps.map(s => `<button class="${zikirStep===s?'btn':'btn-outline'}" onclick="zikirStep=${s};renderBody()">Adım: ${s}</button>`).join('');
+  let list = state.zikirler.map(z => `<div class="card"><div class="row" style="justify-content:space-between;"><strong style="font-size:15px;">${z.name}</strong><button class="btn-outline" style="color:#DC2626;border-color:#DC2626;" onclick="deleteZikir(${z.id})">SİL</button></div><div style="font-size:26px;font-weight:800;color:var(--primary);margin:8px 0;">${z.count.toLocaleString('tr-TR')} <span style="font-size:13px;color:#6B7280;">/ ${z.target.toLocaleString('tr-TR')}</span></div><div class="row"><button class="btn" style="flex:2;" onclick="changeZikir(${z.id}, zikirStep)">+${zikirStep} ARTIR</button><button class="btn-outline" style="flex:1;" onclick="changeZikir(${z.id}, -zikirStep)">-${zikirStep}</button><button class="${activeVoiceZikirId===z.id?'btn btn-danger':'btn-outline'}" onclick="toggleVoice(${z.id})">${activeVoiceZikirId===z.id?'🎙️ DİNLİYOR':'🎙️ SESLİ'}</button></div></div>`).join('');
+  let archive = state.zikirArchive.map(a => `<div style="font-size:12px;padding:6px 0;border-bottom:1px solid var(--border);"><b>${a.name}</b> • ${a.count.toLocaleString('tr-TR')} adet • <span class="badge">${a.status}</span> (${a.date})</div>`).join('');
+  return `<div class="card"><b>ARTIRMA / EKSİLTME ADIMI (1'DEN BAŞLAR):</b><div class="row" style="margin-top:6px;">${stepBtns}</div><div class="row" style="margin-top:10px;"><input id="newZikirName" placeholder="Yeni zikir adı"><input id="newZikirTarget" type="number" value="3780000" min="3780000"></div><button class="btn" style="width:100%;" onclick="const n=document.getElementById('newZikirName').value.trim();const t=Math.max(3780000,parseInt(document.getElementById('newZikirTarget').value)||3780000);if(n){state.zikirler.push({id:Date.now(),name:n.toUpperCase(),count:0,target:t});save();renderBody();}">+ YENİ ZİKİR EKLE (EN AZ 3.780.000)</button></div>${list}<div class="card"><h4>TAMAMLANANLAR VE SİLİNENLER GENEL ARŞİVİ</h4>${archive || '<p style="font-size:12px;color:#6B7280;">Henüz tamamlanan veya silinen zikir yok.</p>'}</div>`;
+}
+function renderNotlarim() {
+  let items = state.notes.map((n, i) => `<div class="card"><div style="font-size:13px;white-space:pre-wrap;">${n.text}</div><div class="row" style="justify-content:space-between;margin-top:8px;"><span style="font-size:11px;color:#6B7280;">${n.date}</span><button class="btn-outline" style="color:#DC2626;border-color:#DC2626;" onclick="state.notes.splice(${i},1);save();renderBody()">Sil</button></div></div>`).join('');
+  return `<div class="card"><textarea id="noteInput" rows="3" placeholder="İbadet veya dua notunuzu yazın..."></textarea><button class="btn" style="width:100%;" onclick="const txt=document.getElementById('noteInput').value.trim();if(txt){state.notes.unshift({text:txt,date:new Date().toLocaleString('tr-TR')});save();renderBody();}">NOTU KAYDET</button></div>${items}`;
+}
+function renderAyarlar() {
+  const themes = [
+    { name: 'Zümrüt Yeşili', p: '#064E3B', l: '#047857', bg: '#F3F4F6', c: '#FFFFFF', t: '#111827' },
+    { name: 'Gece Mavisi', p: '#1E3A8A', l: '#1D4ED8', bg: '#EFF6FF', c: '#FFFFFF', t: '#1E293B' },
+    { name: 'Koyu / Gece Modu', p: '#10B981', l: '#059669', bg: '#111827', c: '#1F2937', t: '#F9FAFB' },
+    { name: 'Bordo & Altın', p: '#7F1D1D', l: '#991B1B', bg: '#FEF2F2', c: '#FFFFFF', t: '#1F2937' },
+    { name: 'Kehribar Toprak', p: '#78350F', l: '#92400E', bg: '#FFFBEB', c: '#FFFFFF', t: '#1F2937' },
+    { name: 'Antrasit Sade', p: '#374151', l: '#4B5563', bg: '#F9FAFB', c: '#FFFFFF', t: '#111827' }
+  ];
+  let themeBtns = themes.map(th => `<button class="btn-outline" style="border-color:${th.p};color:${th.p};margin:3px;" onclick='state.theme=${JSON.stringify({primary:th.p,light:th.l,bg:th.bg,card:th.c,text:th.t})};save();applyTheme();renderBody();'>${th.name}</button>`).join('');
+  let tabOrder = state.tabs.map((t, i) => `<div class="list-item"><span>${t.title}</span><div class="row"><button class="btn-outline" onclick="if(${i}>0){const x=state.tabs.splice(${i},1)[0];state.tabs.splice(${i}-1,0,x);save();renderTabs();renderBody();}">▲</button><button class="btn-outline" onclick="if(${i}<state.tabs.length-1){const x=state.tabs.splice(${i},1)[0];state.tabs.splice(${i}+1,0,x);save();renderTabs();renderBody();}">▼</button></div></div>`).join('');
+  return `<div class="card"><h3>UYGULAMA RENK KOMBİNASYONLARI</h3><div>${themeBtns}</div></div><div class="card"><h3>DÜNYA GENELİ ŞEHİR / KONUM VAKİTLERİ</h3><input id="cityInp" value="${state.city}" placeholder="Şehir"><input id="countryInp" value="${state.country}" placeholder="Ülke"><button class="btn" style="width:100%;" onclick="state.city=document.getElementById('cityInp').value;state.country=document.getElementById('countryInp').value;save();fetchTimes('https://aladhan.com', state.city);">ŞEHİR VAKİTLERİNİ GETİR</button></div><div class="card"><h3>YENİ SEKME AÇ &amp; SEKMELERİ TAŞI</h3><div class="row"><input id="newTabTitle" placeholder="Yeni sekme adı..."><button class="btn" onclick="const v=document.getElementById('newTabTitle').value.trim();if(v){state.tabs.push({id:'custom_'+Date.now(),title:v.toUpperCase()});save();renderTabs();renderBody();}">EKLE</button></div>${tabOrder}</div><div class="card"><h3>VERİ YEDEKLEME (SİLİNMEYE KARŞI)</h3><button class="btn" style="width:100%;" onclick="exportBackup()">TÜM KAYITLARI YEDEK DOSYASI OLARAK İNDİR</button></div>`;
+}
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'IBADETLERIM_YEDEK_' + new Date().toISOString().slice(0,10) + '.json'; a.click();
+}
+function renderBody() {
+  const el = document.getElementById('appBody');
+  if (state.activeTab === 'namazlarim') el.innerHTML = renderNamazlarim();
+  else if (state.activeTab === 'tesbihat') el.innerHTML = renderTesbihat();
+  else if (state.activeTab === 'hatimlerim') el.innerHTML = renderHatimlerim();
+  else if (state.activeTab === 'zikirlerim') el.innerHTML = renderZikirlerim();
+  else if (state.activeTab === 'notlarim') el.innerHTML = renderNotlarim();
+  else if (state.activeTab === 'ayarlar') el.innerHTML = renderAyarlar();
+  else el.innerHTML = renderCustomCounter(state.activeTab, state.tabs.find(t => t.id === state.activeTab)?.title || 'ÖZEL SEKME');
+}
+applyTheme(); renderTabs(); renderBody();
+fetchTimes('https://aladhan.com' + encodeURIComponent(state.city) + '&country=' + encodeURIComponent(state.country) + '&method=13', state.city);
+</script>
+</body>
+</html>
