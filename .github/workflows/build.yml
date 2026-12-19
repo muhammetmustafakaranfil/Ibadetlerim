@@ -22,8 +22,7 @@ jobs:
           mkdir -p app/src/main/res/xml app/src/main/res/layout app/src/main/res/drawable app/src/main/java/com/ibadetlerim/app
           
           sed -i 's/const steps = *;/const steps = [1, 10, 100, 1000];/g' app/src/main/assets/index.html
-          sed -i "s|https://aladhan.com|$API|g" app/src/main/assets/index.html
-          sed -i "s|https://aladhan.com|$API|g" app/src/main/assets/index.html
+          sed -i "s|https://[^'\"]*aladhan.com[^'\"]*timings|$API/timings|g" app/src/main/assets/index.html
           sed -i 's/ic_launcher_allah.jpg/ic_launcher_allah.png/g' app/src/main/assets/index.html
 
           cat << 'EOF' > app/src/main/java/com/ibadetlerim/app/MainActivity.kt
