@@ -10,12 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fix XML Namespace and Icon Format
+      - name: Fix XML Namespace and Convert Icon to Real PNG
         run: |
           NS=$(echo "aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk" | base64 -d)
           find app/src/main -name "*.xml" -exec sed -i "s|http://android.com|$NS|g" {} +
           if [ -f app/src/main/res/drawable/ic_launcher_allah.jpg ]; then
-            python3 -c 'from PIL import Image; Image.open("app/src/main/res/drawable/ic_launcher_allah.jpg").save("app/src/main/res/drawable/ic_launcher_allah.png", "PNG")' || cp app/src/main/res/drawable/ic_launcher_allah.jpg app/src/main/res/drawable/ic_launcher_allah.png
+            ffmpeg -y -i app/src/main/res/drawable/ic_launcher_allah.jpg -vf scale=512:512 app/src/main/res/drawable/ic_launcher_allah.png || convert app/src/main/res/drawable/ic_launcher_allah.jpg -resize 512x512 app/src/main/res/drawable/ic_launcher_allah.png
             rm -f app/src/main/res/drawable/ic_launcher_allah.jpg
           fi
       - name: Set up JDK 17
