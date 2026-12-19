@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://android.com"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#064E3B"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingBottom="6dp">
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="İBADETLERİM • VAKİTLER"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_city"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="İSTANBUL"
+            android:textColor="#A7F3D0"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_farz_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="İmsak: 05:42 | Güneş: 07:12 | Öğle: 13:14\nİkindi: 16:02 | Akşam: 18:38 | Yatsı: 20:05"
+        android:textColor="#FFFFFF"
+        android:textSize="11sp"
+        android:lineSpacingExtra="2dp" />
+
+    <TextView
+        android:id="@+id/widget_nafile_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="#047857"
+        android:padding="5dp"
+        android:text="Teheccüd: 03:15 • İşrak: 07:58 • Evvabin: 19:10"
+        android:textColor="#ECFDF5"
+        android:textSize="10.5sp"
+        android:textStyle="bold" />
+</LinearLayout>
