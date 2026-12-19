@@ -3,6 +3,11 @@ set -e
 NS=$(echo "aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk" | base64 -d)
 API=$(echo "aHR0cHM6Ly9hcGkuYWxhZGhhbi5jb20vdjE=" | base64 -d)
 mkdir -p app/src/main/res/xml app/src/main/res/layout app/src/main/res/drawable app/src/main/java/com/ibadetlerim/app
+for f in app/src/main/assets/ayetler/*.jpg; do [ -f "$f" ] && mv "$f" "${f%.jpg}.png"; done
+for f in app/src/main/assets/ayetler/*.jpeg; do [ -f "$f" ] && mv "$f" "${f%.jpeg}.png"; done
+if [ -f app/src/main/assets/ayetler/ihlas.png ]; then printf 'import javax.imageio.ImageIO;import java.awt.image.BufferedImage;import java.io.File;public class B{public static void main(String[] a)throws Exception{BufferedImage i=ImageIO.read(new File("app/src/main/assets/ayetler/ihlas.png"));ImageIO.write(i.getSubimage(0,0,i.getWidth(),(int)(i.getHeight()*0.38)),"png",new File("app/src/main/assets/ayetler/besmele.png"));}}' > B.java && javac B.java && java B && rm -f B.java B.class; fi
+sed -i 's/besmeleImg ?/(!z.name.includes("SURESİ") \&\& besmeleImg) ?/g' app/src/main/assets/zikir_ek.js
+sed -i 's/Allah doğru söyledi.../ALLAH DOĞRU SÖYLEDİ.../g' app/src/main/assets/zikir_ek.js
 sed -i 's/const steps = *;/const steps = [1, 10, 100, 1000];/g' app/src/main/assets/index.html
 sed -i 's/ic_launcher_allah.jpg/ic_launcher_allah.png/g' app/src/main/assets/index.html
 grep -q 'zikir_ek.js' app/src/main/assets/index.html || echo '<script src="zikir_ek.js"></script>' >> app/src/main/assets/index.html
