@@ -15,12 +15,93 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Prepare Resources and Widget Files
+      - name: Prepare All Sources and Resources
         run: |
           NS=$(echo "aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk" | base64 -d)
-          mkdir -p app/src/main/res/xml app/src/main/res/layout app/src/main/res/drawable
-          if [ ! -f app/src/main/res/xml/prayer_widget_info.xml ]; then
-            cat << EOF > app/src/main/res/xml/prayer_widget_info.xml
+          mkdir -p app/src/main/res/xml app/src/main/res/layout app/src/main/res/drawable app/src/main/java/com/ibadetlerim/app
+          
+          cat << 'EOF' > app/src/main/java/com/ibadetlerim/app/MainActivity.kt
+          package com.ibadetlerim.app
+          import android.Manifest
+          import android.annotation.SuppressLint
+          import android.appwidget.AppWidgetManager
+          import android.content.ComponentName
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.os.Bundle
+          import android.webkit.*
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.app.ActivityCompat
+          import androidx.core.content.ContextCompat
+
+          class MainActivity : AppCompatActivity() {
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val perms = arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                  val missing = perms.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+                  if (missing.isNotEmpty()) ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
+                  val webView = WebView(this)
+                  setContentView(webView)
+                  webView.settings.apply {
+                      javaScriptEnabled = true
+                      domStorageEnabled = true
+                      allowFileAccess = true
+                      mediaPlaybackRequiresUserGesture = false
+                      setGeolocationEnabled(true)
+                  }
+                  webView.addJavascriptInterface(WidgetBridge(this), "AndroidWidget")
+                  webView.webChromeClient = object : WebChromeClient() {
+                      override fun onPermissionRequest(request: PermissionRequest) { request.grant(request.resources) }
+                      override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) { callback.invoke(origin, true, false) }
+                  }
+                  webView.loadUrl("file:///android_asset/index.html")
+              }
+              class WidgetBridge(private val context: Context) {
+                  @JavascriptInterface
+                  fun updateWidget(city: String, farzText: String, nafileText: String) {
+                      val prefs = context.getSharedPreferences("IbadetlerimPrefs", Context.MODE_PRIVATE)
+                      prefs.edit().putString("city", city).putString("farz_text", farzText).putString("nafile_text", nafileText).apply()
+                      val intent = Intent(context, PrayerWidgetProvider::class.java).apply { action = AppWidgetManager.ACTION_APPWIDGET_UPDATE }
+                      val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
+                      intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                      context.sendBroadcast(intent)
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/ibadetlerim/app/PrayerWidgetProvider.kt
+          package com.ibadetlerim.app
+          import android.app.PendingIntent
+          import android.appwidget.AppWidgetManager
+          import android.appwidget.AppWidgetProvider
+          import android.content.Context
+          import android.content.Intent
+          import android.widget.RemoteViews
+
+          class PrayerWidgetProvider : AppWidgetProvider() {
+              override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+                  val prefs = context.getSharedPreferences("IbadetlerimPrefs", Context.MODE_PRIVATE)
+                  val city = prefs.getString("city", "KONUM") ?: "KONUM"
+                  val farz = prefs.getString("farz_text", "İmsak: 05:42 | Güneş: 07:12 | Öğle: 13:14\nİkindi: 16:02 | Akşam: 18:38 | Yatsı: 20:05")
+                  val nafile = prefs.getString("nafile_text", "Teheccüd: 03:15 • İşrak: 07:58 • Evvabin: 19:10")
+                  for (appWidgetId in appWidgetIds) {
+                      val views = RemoteViews(context.packageName, R.layout.widget_prayer)
+                      views.setTextViewText(R.id.widget_city, city.uppercase())
+                      views.setTextViewText(R.id.widget_farz_row, farz)
+                      views.setTextViewText(R.id.widget_nafile_row, nafile)
+                      val intent = Intent(context, MainActivity::class.java)
+                      val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                      views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
+                      appWidgetManager.updateAppWidget(appWidgetId, views)
+                  }
+              }
+          }
+          EOF
+
+          cat << EOF > app/src/main/res/xml/prayer_widget_info.xml
           <?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="$NS"
               android:minWidth="250dp"
@@ -34,9 +115,8 @@ jobs:
               android:initialLayout="@layout/widget_prayer"
               android:widgetCategory="home_screen" />
           EOF
-          fi
-          if [ ! -f app/src/main/res/layout/widget_prayer.xml ]; then
-            cat << EOF > app/src/main/res/layout/widget_prayer.xml
+
+          cat << EOF > app/src/main/res/layout/widget_prayer.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="$NS"
               android:id="@+id/widget_root"
@@ -73,7 +153,7 @@ jobs:
                   android:textStyle="bold" />
           </LinearLayout>
           EOF
-          fi
+
           find app/src/main -name "*.xml" -exec sed -i "s|http://android.com|$NS|g" {} +
           if [ -f app/src/main/res/drawable/ic_launcher_allah.jpg ]; then
             cat << 'EOF' > ConvertIcon.java
