@@ -22,8 +22,35 @@ jobs:
           mkdir -p app/src/main/res/xml app/src/main/res/layout app/src/main/res/drawable app/src/main/java/com/ibadetlerim/app
           
           sed -i 's/const steps = *;/const steps = [1, 10, 100, 1000];/g' app/src/main/assets/index.html
-          sed -i "s|https://[^'\"]*aladhan.com[^'\"]*timings|$API/timings|g" app/src/main/assets/index.html
           sed -i 's/ic_launcher_allah.jpg/ic_launcher_allah.png/g' app/src/main/assets/index.html
+
+          cat << EOF >> app/src/main/assets/index.html
+          <script>
+          fetchTimes = async function(url, label) {
+            try {
+              const targetUrl = url.includes('latitude=')
+                ? '$API/timings?' + url.split('?')[1]
+                : '$API/timingsByCity?city=' + encodeURIComponent(state.city) + '&country=' + encodeURIComponent(state.country) + '&method=13';
+              const res = await fetch(targetUrl);
+              const data = await res.json();
+              const t = data.data.timings;
+              const fajr = t.Fajr.slice(0,5), sun = t.Sunrise.slice(0,5), dhuhr = t.Dhuhr.slice(0,5);
+              const asr = t.Asr.slice(0,5), maghrib = t.Maghrib.slice(0,5), isha = t.Isha.slice(0,5);
+              const israk = addMinutes(sun, 45), evvabin = addMinutes(maghrib, 15), teheccud = addMinutes(fajr, -90);
+              document.getElementById('locTitle').innerText = 'KONUM: ' + label.toUpperCase();
+              document.getElementById('t-fajr').innerText = fajr; document.getElementById('t-sun').innerText = sun;
+              document.getElementById('t-dhuhr').innerText = dhuhr; document.getElementById('t-asr').innerText = asr;
+              document.getElementById('t-maghrib').innerText = maghrib; document.getElementById('t-isha').innerText = isha;
+              document.getElementById('t-israk').innerText = israk; document.getElementById('t-evvabin').innerText = evvabin;
+              document.getElementById('t-teheccud').innerText = teheccud;
+              if (window.AndroidWidget) {
+                window.AndroidWidget.updateWidget(label, 'İmsak:' + fajr + ' Güneş:' + sun + ' Öğle:' + dhuhr + '\nİkindi:' + asr + ' Akşam:' + maghrib + ' Yatsı:' + isha, 'Teheccüd:' + teheccud + ' • İşrak:' + israk + ' • Evvabin:' + evvabin);
+              }
+            } catch (e) {}
+          };
+          fetchTimes('$API/timingsByCity', state.city);
+          </script>
+          EOF
 
           cat << 'EOF' > app/src/main/java/com/ibadetlerim/app/MainActivity.kt
           package com.ibadetlerim.app
@@ -53,6 +80,8 @@ jobs:
                       javaScriptEnabled = true
                       domStorageEnabled = true
                       allowFileAccess = true
+                      allowUniversalAccessFromFileURLs = true
+                      allowFileAccessFromFileURLs = true
                       mediaPlaybackRequiresUserGesture = false
                       setGeolocationEnabled(true)
                   }
@@ -148,41 +177,3 @@ jobs:
               <TextView
                   android:id="@+id/widget_nafile_row"
                   android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="6dp"
-                  android:background="#047857"
-                  android:padding="5dp"
-                  android:text="Teheccüd: 03:15 • İşrak: 07:58 • Evvabin: 19:10"
-                  android:textColor="#ECFDF5"
-                  android:textSize="10.5sp"
-                  android:textStyle="bold" />
-          </LinearLayout>
-          EOF
-
-          find app/src/main -name "*.xml" -exec sed -i "s|http://android.com|$NS|g" {} +
-          if [ -f app/src/main/res/drawable/ic_launcher_allah.jpg ]; then
-            cat << 'EOF' > ConvertIcon.java
-          import javax.imageio.ImageIO;
-          import java.awt.image.BufferedImage;
-          import java.io.File;
-          public class ConvertIcon {
-            public static void main(String[] args) throws Exception {
-              BufferedImage img = ImageIO.read(new File("app/src/main/res/drawable/ic_launcher_allah.jpg"));
-              ImageIO.write(img, "png", new File("app/src/main/res/drawable/ic_launcher_allah.png"));
-            }
-          }
-          EOF
-            javac ConvertIcon.java && java ConvertIcon
-            rm -f app/src/main/res/drawable/ic_launcher_allah.jpg ConvertIcon.java ConvertIcon.class
-          fi
-      - name: Initialize Gradle Wrapper
-        run: |
-          gradle wrapper --gradle-version 8.5
-          chmod +x gradlew
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: IBADETLERIM-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
